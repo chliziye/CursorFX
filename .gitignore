@@ -1,0 +1,10 @@
+# macOS build artifacts & OS files
+.DS_Store
+*.app/
+macos/CursorFX.app/
+
+# Windows build artifacts
+*.exe
+windows/bin/
+windows/obj/
+windows/dist/

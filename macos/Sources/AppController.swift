@@ -1,9 +1,11 @@
 import Cocoa
 
-final class AppController: NSObject, NSApplicationDelegate {
+final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
+    private var agentConfigMenuItem: NSMenuItem?
     private var overlayWindows: [NSWindow] = []
     private var overlayViews: [OverlayView] = []
+    private var petController: PetController!
 
     private let state = FXState()
     private var renderTimer: Timer?
@@ -20,6 +22,7 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupOverlays()
+        setupPet()
         setupStatusBar()
         setupMouseMonitors()
         startRenderLoop()
@@ -34,14 +37,20 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         renderTimer?.invalidate()
+        petController?.shutdown()
         if let m = globalMouseMonitor { NSEvent.removeMonitor(m) }
         if let m = localMouseMonitor { NSEvent.removeMonitor(m) }
+    }
+
+    private func setupPet() {
+        petController = PetController()
     }
 
     // MARK: - Multi-Monitor Transparent Overlays
 
     @objc private func screensDidChange() {
         setupOverlays()
+        petController?.handleScreensChanged()
     }
 
     private func setupOverlays() {
@@ -147,6 +156,9 @@ final class AppController: NSObject, NSApplicationDelegate {
         state.currentTime = now
 
         let settings = FXSettings.shared
+        let currentPos = NSEvent.mouseLocation
+        petController?.tick(now: now, dt: dt, mousePos: currentPos)
+
         if !settings.enabled {
             if hadActiveFX || !state.trail.isEmpty || !state.particles.isEmpty || !state.ripples.isEmpty {
                 state.trail.removeAll()
@@ -158,7 +170,6 @@ final class AppController: NSObject, NSApplicationDelegate {
             return
         }
 
-        let currentPos = NSEvent.mouseLocation
         let dx = currentPos.x - lastMousePosition.x
         let dy = currentPos.y - lastMousePosition.y
         let distance = hypot(dx, dy)
@@ -287,9 +298,14 @@ final class AppController: NSObject, NSApplicationDelegate {
         }
     }
 
+    func menuWillOpen(_ menu: NSMenu) {
+        agentConfigMenuItem?.title = "配置百炼 API…\(PetAgentClient.shared.statusBadgeText)"
+    }
+
     private func rebuildMenu() {
         let settings = FXSettings.shared
         let menu = NSMenu()
+        menu.delegate = self
 
         let header = NSMenuItem(title: "CursorFX 幻彩鼠标特效", action: nil, keyEquivalent: "")
         header.isEnabled = false
@@ -317,26 +333,20 @@ final class AppController: NSObject, NSApplicationDelegate {
 
         menu.addItem(.separator())
 
-        // Presets
-        let presetHeader = NSMenuItem(title: "快捷风格", action: nil, keyEquivalent: "")
-        presetHeader.isEnabled = false
-        menu.addItem(presetHeader)
-
+        // Presets submenu (compact)
         let activePreset = settings.currentPreset
+        let presetSubmenu = NSMenu()
         for preset in FXPreset.allCases {
             let item = NSMenuItem(title: preset.displayName, action: #selector(selectPreset(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = preset.rawValue
             item.state = (activePreset == preset) ? .on : .off
-            menu.addItem(item)
+            presetSubmenu.addItem(item)
         }
-
-        menu.addItem(.separator())
-
-        // Individual toggles
-        let effectsHeader = NSMenuItem(title: "细项开关", action: nil, keyEquivalent: "")
-        effectsHeader.isEnabled = false
-        menu.addItem(effectsHeader)
+        let presetTitle = activePreset.map { "快捷风格：\($0.displayName)" } ?? "快捷风格：自定义"
+        let presetMenuItem = NSMenuItem(title: presetTitle, action: nil, keyEquivalent: "")
+        presetMenuItem.submenu = presetSubmenu
+        menu.addItem(presetMenuItem)
 
         menu.addItem(makeToggleItem(title: "幻彩丝绸拖尾", isOn: settings.showTrail, action: #selector(toggleTrail)))
         menu.addItem(makeToggleItem(title: "幻彩星尘粒子", isOn: settings.showParticles, action: #selector(toggleParticles)))
@@ -354,6 +364,60 @@ final class AppController: NSObject, NSApplicationDelegate {
         let scaleMenuItem = NSMenuItem(title: "特效尺寸：\(settings.scale.displayName)", action: nil, keyEquivalent: "")
         scaleMenuItem.submenu = scaleSubmenu
         menu.addItem(scaleMenuItem)
+
+        menu.addItem(.separator())
+
+        // Desktop Pet section
+        let petHeader = NSMenuItem(title: "桌面宠物 · 小黄鸭", action: nil, keyEquivalent: "")
+        petHeader.isEnabled = false
+        menu.addItem(petHeader)
+
+        menu.addItem(makeToggleItem(title: "显示小黄鸭桌宠", isOn: settings.showPet, action: #selector(togglePet)))
+
+        let petModeSubmenu = NSMenu()
+        for mode in PetMode.allCases {
+            let item = NSMenuItem(title: mode.displayName, action: #selector(selectPetMode(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = mode.rawValue
+            item.state = (settings.petMode == mode) ? .on : .off
+            petModeSubmenu.addItem(item)
+        }
+        let petModeMenuItem = NSMenuItem(title: "宠物模式：\(settings.petMode.displayName)", action: nil, keyEquivalent: "")
+        petModeMenuItem.submenu = petModeSubmenu
+        menu.addItem(petModeMenuItem)
+
+        let petSizeSubmenu = NSMenu()
+        for size in PetSize.allCases {
+            let item = NSMenuItem(title: size.displayName, action: #selector(selectPetSize(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = size.rawValue
+            item.state = (settings.petSize == size) ? .on : .off
+            petSizeSubmenu.addItem(item)
+        }
+        let petSizeMenuItem = NSMenuItem(title: "宠物大小：\(settings.petSize.displayName)", action: nil, keyEquivalent: "")
+        petSizeMenuItem.submenu = petSizeSubmenu
+        menu.addItem(petSizeMenuItem)
+
+        let chatFreqSubmenu = NSMenu()
+        for freq in PetChatFrequency.allCases {
+            let item = NSMenuItem(title: freq.displayName, action: #selector(selectPetChatFreq(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = freq.rawValue
+            item.state = (settings.petChatFreq == freq) ? .on : .off
+            chatFreqSubmenu.addItem(item)
+        }
+        let chatFreqItem = NSMenuItem(title: "百炼偶尔说话：\(settings.petChatFreq.displayName)", action: nil, keyEquivalent: "")
+        chatFreqItem.submenu = chatFreqSubmenu
+        menu.addItem(chatFreqItem)
+
+        let speakNowItem = NSMenuItem(title: "让小鸭现在说一句", action: #selector(speakNowFromMenu), keyEquivalent: "")
+        speakNowItem.target = self
+        menu.addItem(speakNowItem)
+
+        let openAgentCfgItem = NSMenuItem(title: "配置百炼 API…\(PetAgentClient.shared.statusBadgeText)", action: #selector(openPetAgentConfig), keyEquivalent: "")
+        openAgentCfgItem.target = self
+        agentConfigMenuItem = openAgentCfgItem
+        menu.addItem(openAgentCfgItem)
 
         menu.addItem(.separator())
 
@@ -431,6 +495,51 @@ final class AppController: NSObject, NSApplicationDelegate {
         FXSettings.shared.scale = scale
         rebuildMenu()
         redrawAll()
+    }
+
+    @objc private func togglePet() {
+        FXSettings.shared.showPet.toggle()
+        petController?.applyVisibility()
+        rebuildMenu()
+    }
+
+    @objc private func selectPetMode(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let mode = PetMode(rawValue: raw) else { return }
+        FXSettings.shared.showPet = true
+        FXSettings.shared.petMode = mode
+        petController?.applyVisibility()
+        petController?.applyModeChange()
+        rebuildMenu()
+    }
+
+    @objc private func selectPetSize(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let size = PetSize(rawValue: raw) else { return }
+        FXSettings.shared.petSize = size
+        petController?.applySizeChange()
+        rebuildMenu()
+    }
+
+    @objc private func selectPetChatFreq(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let freq = PetChatFrequency(rawValue: raw) else { return }
+        FXSettings.shared.petChatFreq = freq
+        petController?.applyChatFreqChange()
+        rebuildMenu()
+    }
+
+    @objc private func speakNowFromMenu() {
+        if !FXSettings.shared.showPet {
+            FXSettings.shared.showPet = true
+            petController?.applyVisibility()
+            rebuildMenu()
+        }
+        petController?.speakNowFromMenu()
+    }
+
+    @objc private func openPetAgentConfig() {
+        PetAgentClient.shared.openConfigInEditor()
     }
 
     @objc private func openPointerSettings() {

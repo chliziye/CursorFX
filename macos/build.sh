@@ -6,8 +6,14 @@ APP_NAME="CursorFX"
 APP_BUNDLE="${SCRIPT_DIR}/${APP_NAME}.app"
 CONTENTS_DIR="${APP_BUNDLE}/Contents"
 MACOS_DIR="${CONTENTS_DIR}/MacOS"
+RESOURCES_PET_DIR="${CONTENTS_DIR}/Resources/Pet"
+SHARED_PET_ASSETS="${SCRIPT_DIR}/../assets/pet"
 
-mkdir -p "${MACOS_DIR}"
+mkdir -p "${MACOS_DIR}" "${RESOURCES_PET_DIR}"
+
+echo "Copying desktop pet assets..."
+rm -f "${RESOURCES_PET_DIR}/"*.png
+cp -f "${SHARED_PET_ASSETS}/"*.png "${RESOURCES_PET_DIR}/"
 
 echo "Compiling ${APP_NAME}..."
 swiftc -O \
@@ -15,6 +21,8 @@ swiftc -O \
   -framework QuartzCore \
   "${SCRIPT_DIR}/Sources/Models.swift" \
   "${SCRIPT_DIR}/Sources/OverlayView.swift" \
+  "${SCRIPT_DIR}/Sources/PetAgent.swift" \
+  "${SCRIPT_DIR}/Sources/PetController.swift" \
   "${SCRIPT_DIR}/Sources/AppController.swift" \
   "${SCRIPT_DIR}/Sources/main.swift" \
   -o "${MACOS_DIR}/${APP_NAME}"

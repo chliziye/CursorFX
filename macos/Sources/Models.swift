@@ -132,6 +132,69 @@ enum FXScale: String, CaseIterable {
     }
 }
 
+// MARK: - Desktop Pet Models
+
+enum PetMode: String, CaseIterable {
+    case roam = "roam"
+    case follow = "follow"
+    case stay = "stay"
+
+    var displayName: String {
+        switch self {
+        case .roam:   return "自由散步"
+        case .follow: return "追随鼠标"
+        case .stay:   return "安静待机"
+        }
+    }
+}
+
+enum PetSize: String, CaseIterable {
+    case small = "small"
+    case standard = "standard"
+    case large = "large"
+
+    var displayName: String {
+        switch self {
+        case .small:    return "小巧"
+        case .standard: return "标准"
+        case .large:    return "大只"
+        }
+    }
+
+    var spriteSide: CGFloat {
+        switch self {
+        case .small:    return 56.0
+        case .standard: return 74.0
+        case .large:    return 96.0
+        }
+    }
+}
+
+enum PetChatFrequency: String, CaseIterable {
+    case off = "off"
+    case occasional = "occasional"
+    case moderate = "moderate"
+    case active = "active"
+
+    var displayName: String {
+        switch self {
+        case .off:        return "关闭"
+        case .occasional: return "偶尔（约 15 分钟）"
+        case .moderate:   return "适中（约 8 分钟）"
+        case .active:     return "活跃（约 4 分钟）"
+        }
+    }
+
+    func nextIntervalSeconds() -> Double {
+        switch self {
+        case .off:        return 0
+        case .occasional: return Double.random(in: 780...1080)
+        case .moderate:   return Double.random(in: 420...560)
+        case .active:     return Double.random(in: 190...280)
+        }
+    }
+}
+
 // MARK: - Settings Persistence
 
 final class FXSettings {
@@ -145,6 +208,13 @@ final class FXSettings {
         static let showRipples   = "cursorfx.showRipples"
         static let theme         = "cursorfx.theme"
         static let scale         = "cursorfx.scale"
+        static let showPet       = "cursorfx.showPet"
+        static let petMode       = "cursorfx.petMode"
+        static let petSize       = "cursorfx.petSize"
+        static let petChatFreq   = "cursorfx.petChatFreq"
+        static let hasSavedPetPos = "cursorfx.hasSavedPetPos"
+        static let savedPetX     = "cursorfx.savedPetX"
+        static let savedPetY     = "cursorfx.savedPetY"
     }
 
     private let defaults = UserDefaults.standard
@@ -155,6 +225,13 @@ final class FXSettings {
     var showRipples: Bool { didSet { save() } }
     var theme: FXTheme { didSet { save() } }
     var scale: FXScale { didSet { save() } }
+    var showPet: Bool { didSet { save() } }
+    var petMode: PetMode { didSet { save() } }
+    var petSize: PetSize { didSet { save() } }
+    var petChatFreq: PetChatFrequency { didSet { save() } }
+    var hasSavedPetPos: Bool { didSet { save() } }
+    var savedPetX: Double { didSet { save() } }
+    var savedPetY: Double { didSet { save() } }
 
     private init() {
         if defaults.object(forKey: Keys.initialized) == nil {
@@ -164,6 +241,13 @@ final class FXSettings {
             self.showRipples = true
             self.theme = .prismAurora
             self.scale = .balanced
+            self.showPet = true
+            self.petMode = .roam
+            self.petSize = .standard
+            self.petChatFreq = .occasional
+            self.hasSavedPetPos = false
+            self.savedPetX = 0
+            self.savedPetY = 0
             defaults.set(true, forKey: Keys.initialized)
             save()
         } else {
@@ -173,6 +257,17 @@ final class FXSettings {
             self.showRipples = defaults.bool(forKey: Keys.showRipples)
             self.theme = FXTheme(rawValue: defaults.string(forKey: Keys.theme) ?? "") ?? .prismAurora
             self.scale = FXScale(rawValue: defaults.string(forKey: Keys.scale) ?? "") ?? .balanced
+            if defaults.object(forKey: Keys.showPet) == nil {
+                self.showPet = true
+            } else {
+                self.showPet = defaults.bool(forKey: Keys.showPet)
+            }
+            self.petMode = PetMode(rawValue: defaults.string(forKey: Keys.petMode) ?? "") ?? .roam
+            self.petSize = PetSize(rawValue: defaults.string(forKey: Keys.petSize) ?? "") ?? .standard
+            self.petChatFreq = PetChatFrequency(rawValue: defaults.string(forKey: Keys.petChatFreq) ?? "") ?? .occasional
+            self.hasSavedPetPos = defaults.bool(forKey: Keys.hasSavedPetPos)
+            self.savedPetX = defaults.double(forKey: Keys.savedPetX)
+            self.savedPetY = defaults.double(forKey: Keys.savedPetY)
         }
     }
 
@@ -209,6 +304,13 @@ final class FXSettings {
         defaults.set(showRipples, forKey: Keys.showRipples)
         defaults.set(theme.rawValue, forKey: Keys.theme)
         defaults.set(scale.rawValue, forKey: Keys.scale)
+        defaults.set(showPet, forKey: Keys.showPet)
+        defaults.set(petMode.rawValue, forKey: Keys.petMode)
+        defaults.set(petSize.rawValue, forKey: Keys.petSize)
+        defaults.set(petChatFreq.rawValue, forKey: Keys.petChatFreq)
+        defaults.set(hasSavedPetPos, forKey: Keys.hasSavedPetPos)
+        defaults.set(savedPetX, forKey: Keys.savedPetX)
+        defaults.set(savedPetY, forKey: Keys.savedPetY)
     }
 }
 

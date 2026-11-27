@@ -10,6 +10,7 @@
 - **幻彩丝绸拖尾**：鼠标移动时生成指数收尖的三层流光丝带，停下后自动平滑消散，不影响阅读与点击。
 - **幻彩星尘粒子**：随鼠标速度轻盈释放微光圆点与四角星芒，点击时触发柔和星尘扩散。
 - **玻璃点击涟漪**：左键与右键点击时分别泛起不同配色的双层玻璃水波纹，兼顾日常手感与录屏演示。
+- **桌面宠物 · 小黄鸭（贝雷帽绒绒鸭 + 百炼 AI 偶尔冒泡）**：内置 12 态戴天蓝色毛球贝雷帽的高清透明小黄鸭精灵（斜眼待机、摇摆小碎步、扑腾飞奔、开心蹦跶、抱西瓜大口啃、四脚朝天躺平、踮脚伸懒腰、招手嘎嘎、歪头斜眼盯、犯困打哈欠、趴睡打盹），**支持直接按住拖拽拎起移动（不抢窗口焦点，对话气泡与空白区完全点击穿透）**，支持**自由散步 / 追随鼠标 / 安静待机**、3 档精致尺寸（`56pt` / `74pt` / `96pt`）及**阿里云百炼（DashScope / Qwen）偶尔说话**（默认约 15 分钟结合时间与当前应用说一句俏皮话，未配 Key 时静默使用内置情境语录）。
 - **6 组配色主题**：
   - `幻彩极光 · Apple 流动棱镜`（默认，多色实时流动渐变）
   - `赛博星云 · 动态渐变`
@@ -28,23 +29,32 @@
 CursorFX/
 ├── README.md                    # 项目总览与使用说明文档
 ├── .gitignore                   # 忽略本地编译产物与系统文件
+├── assets/
+│   └── pet/                     # 双端共享的 12 姿态贝雷帽小黄鸭高清透明 PNG 精灵图
+│       ├── idle.png / walk1.png / walk2.png / run.png
+│       ├── happy.png / eat.png / roll.png / stretch.png
+│       └── bark.png / curious.png / yawn.png / sleep.png
 ├── macos/                       # macOS 原生版（Swift / AppKit / QuartzCore）
 │   ├── Sources/
 │   │   ├── main.swift           # 应用入口（.accessory 菜单栏模式，不占 Dock）
-│   │   ├── Models.swift         # 主题色板、预设风格、UserDefaults 持久化与状态实体
+│   │   ├── Models.swift         # 主题色板、预设风格、桌宠与发言频次配置持久化
 │   │   ├── OverlayView.swift    # GPU CAShapeLayer 对象池与三项动效渲染同步
+│   │   ├── PetAgent.swift       # 阿里云百炼（DashScope）异步客户端与情境语录兜底
+│   │   ├── PetController.swift  # 小黄鸭 100% 鼠标穿透悬浮窗、全自动状态机与气泡渲染
 │   │   └── AppController.swift  # 多屏透明穿透窗、60fps 循环、点击监听与菜单栏 UI
-│   ├── build.sh                 # 一键编译、打包 .app 与本地签名脚本
+│   ├── build.sh                 # 一键编译、拷贝桌宠素材、打包 .app 与本地签名脚本
 │   └── CursorFX.app             # 编译产物（运行 build.sh 生成）
 └── windows/                     # Windows 原生版（C# / WinForms / Win32 Layered Window）
     ├── Sources/
     │   ├── Program.cs           # 应用入口、Per-Monitor DPI v2 感知与单实例互斥锁
-    │   ├── Models.cs            # 同款主题色板、预设风格、INI 配置存储与状态实体
-    │   ├── NativeMethods.cs     # Win32 P/Invoke（UpdateLayeredWindow / 光标与按键状态）
+    │   ├── Models.cs            # 同款主题色板、预设风格、桌宠与发言频次 INI 存储
+    │   ├── NativeMethods.cs     # Win32 P/Invoke（UpdateLayeredWindow / 前台窗口与光标）
     │   ├── OverlayForm.cs       # 动态紧凑包围盒每像素 Alpha 穿透悬浮窗口
+    │   ├── PetAgent.cs          # 阿里云百炼（DashScope）零依赖异步客户端与语录兜底
+    │   ├── PetForm.cs           # 小黄鸭 100% 鼠标穿透透明悬浮窗（内嵌精灵资源）
     │   └── TrayAppContext.cs    # 60fps 循环、系统托盘菜单与一键开机自启
-    ├── CursorFX.csproj          # 可选 .NET 8 项目文件
-    └── build.bat                # 零依赖一键编译脚本（生成 CursorFX.exe）
+    ├── CursorFX.csproj          # 可选 .NET 8 项目文件（自动内嵌 assets/pet/*.png）
+    └── build.bat                # 零依赖一键编译脚本（生成单文件 CursorFX.exe）
 ```
 
 ---
@@ -75,14 +85,14 @@ open ./CursorFX.app
 
 **环境要求**：Windows 10 / Windows 11。无需额外安装 SDK——脚本会优先使用 `.NET 8 SDK`（如已安装），否则自动调用 Windows 内置 `.NET Framework 4.x` 的 `csc.exe` 零依赖编译。
 
-将 `windows/` 目录复制到 Windows 电脑后，双击或命令行运行：
+将整个 `CursorFX/` 目录（包含 `windows/` 与共享的 `assets/pet/`）复制到 Windows 电脑后，双击或命令行运行：
 
 ```bat
 cd windows
 build.bat
 ```
 
-编译完成后会在 `windows/` 目录生成 **`CursorFX.exe`**，双击运行：
+编译完成后会在 `windows/` 目录生成自包含精灵资源的**单文件绿色版 `CursorFX.exe`**，双击运行：
 - **左键单击**右下角系统托盘星光图标：一键暂停 / 开启特效；
 - **右键单击**托盘图标：切换动态配色、快捷风格、独立开关特效、调整尺寸、一键开关 **开机自动启动**（写入当前用户注册表 `HKCU\...\Run`）、跳转 Windows 指针设置或退出；
 - 配置文件自动保存在 `%APPDATA%\CursorFX\settings.ini`。

@@ -29,6 +29,28 @@ namespace CursorFX
         Bold
     }
 
+    public enum PetMode
+    {
+        Roam,
+        Follow,
+        Stay
+    }
+
+    public enum PetSize
+    {
+        Small,
+        Standard,
+        Large
+    }
+
+    public enum PetChatFrequency
+    {
+        Off,
+        Occasional,
+        Moderate,
+        Active
+    }
+
     public static class FXThemeHelper
     {
         public static string GetDisplayName(FXTheme theme)
@@ -172,6 +194,63 @@ namespace CursorFX
             }
         }
 
+        public static string GetPetModeName(PetMode mode)
+        {
+            switch (mode)
+            {
+                case PetMode.Roam:   return "自由散步";
+                case PetMode.Follow: return "追随鼠标";
+                case PetMode.Stay:   return "安静待机";
+                default:             return "自由散步";
+            }
+        }
+
+        public static string GetPetSizeName(PetSize size)
+        {
+            switch (size)
+            {
+                case PetSize.Small:    return "小巧";
+                case PetSize.Standard: return "标准";
+                case PetSize.Large:    return "大只";
+                default:               return "标准";
+            }
+        }
+
+        public static float GetPetSpriteSide(PetSize size)
+        {
+            switch (size)
+            {
+                case PetSize.Small:    return 56f;
+                case PetSize.Standard: return 74f;
+                case PetSize.Large:    return 96f;
+                default:               return 74f;
+            }
+        }
+
+        public static string GetPetChatFreqName(PetChatFrequency freq)
+        {
+            switch (freq)
+            {
+                case PetChatFrequency.Off:        return "关闭";
+                case PetChatFrequency.Occasional: return "偶尔（约 15 分钟）";
+                case PetChatFrequency.Moderate:   return "适中（约 8 分钟）";
+                case PetChatFrequency.Active:     return "活跃（约 4 分钟）";
+                default:                          return "偶尔（约 15 分钟）";
+            }
+        }
+
+        public static double GetNextChatIntervalSeconds(PetChatFrequency freq, Random rng)
+        {
+            switch (freq)
+            {
+                case PetChatFrequency.Off:        return 0.0;
+                case PetChatFrequency.Occasional: return 780.0 + rng.NextDouble() * 300.0;
+                case PetChatFrequency.Moderate:   return 420.0 + rng.NextDouble() * 140.0;
+                case PetChatFrequency.Active:     return 190.0 + rng.NextDouble() * 90.0;
+                default:                          return 840.0;
+            }
+        }
+
         public static int ClampByte(int v)
         {
             if (v < 0) return 0;
@@ -190,6 +269,13 @@ namespace CursorFX
         public bool ShowRipples { get; set; }
         public FXTheme Theme { get; set; }
         public FXScale Scale { get; set; }
+        public bool ShowPet { get; set; }
+        public PetMode PetMode { get; set; }
+        public PetSize PetSize { get; set; }
+        public PetChatFrequency PetChatFreq { get; set; }
+        public bool HasSavedPetPos { get; set; }
+        public float SavedPetX { get; set; }
+        public float SavedPetY { get; set; }
 
         private readonly string _configPath;
 
@@ -205,6 +291,13 @@ namespace CursorFX
             ShowRipples = true;
             Theme = FXTheme.PrismAurora;
             Scale = FXScale.Balanced;
+            ShowPet = true;
+            PetMode = PetMode.Roam;
+            PetSize = PetSize.Standard;
+            PetChatFreq = PetChatFrequency.Occasional;
+            HasSavedPetPos = false;
+            SavedPetX = 0f;
+            SavedPetY = 0f;
 
             Load();
         }
@@ -271,6 +364,33 @@ namespace CursorFX
                         FXScale s;
                         if (Enum.TryParse<FXScale>(val, out s)) Scale = s;
                     }
+                    else if (key == "ShowPet" && bool.TryParse(val, out bVal)) ShowPet = bVal;
+                    else if (key == "PetMode")
+                    {
+                        PetMode pm;
+                        if (Enum.TryParse<PetMode>(val, out pm)) PetMode = pm;
+                    }
+                    else if (key == "PetSize")
+                    {
+                        PetSize ps;
+                        if (Enum.TryParse<PetSize>(val, out ps)) PetSize = ps;
+                    }
+                    else if (key == "PetChatFreq")
+                    {
+                        PetChatFrequency pcf;
+                        if (Enum.TryParse<PetChatFrequency>(val, out pcf)) PetChatFreq = pcf;
+                    }
+                    else if (key == "HasSavedPetPos" && bool.TryParse(val, out bVal)) HasSavedPetPos = bVal;
+                    else if (key == "SavedPetX")
+                    {
+                        float fx;
+                        if (float.TryParse(val, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out fx)) SavedPetX = fx;
+                    }
+                    else if (key == "SavedPetY")
+                    {
+                        float fy;
+                        if (float.TryParse(val, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out fy)) SavedPetY = fy;
+                    }
                 }
             }
             catch
@@ -296,7 +416,14 @@ namespace CursorFX
                     "ShowParticles=" + ShowParticles,
                     "ShowRipples=" + ShowRipples,
                     "Theme=" + Theme,
-                    "Scale=" + Scale
+                    "Scale=" + Scale,
+                    "ShowPet=" + ShowPet,
+                    "PetMode=" + PetMode,
+                    "PetSize=" + PetSize,
+                    "PetChatFreq=" + PetChatFreq,
+                    "HasSavedPetPos=" + HasSavedPetPos,
+                    "SavedPetX=" + SavedPetX.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    "SavedPetY=" + SavedPetY.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 };
                 File.WriteAllLines(_configPath, lines);
             }

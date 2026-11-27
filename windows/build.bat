@@ -31,9 +31,23 @@ echo Using built-in Windows C# compiler: %CSC%
     /reference:System.dll ^
     /reference:System.Drawing.dll ^
     /reference:System.Windows.Forms.dll ^
+    /resource:"%~dp0..\assets\pet\idle.png",CursorFX.Pet.idle.png ^
+    /resource:"%~dp0..\assets\pet\walk1.png",CursorFX.Pet.walk1.png ^
+    /resource:"%~dp0..\assets\pet\walk2.png",CursorFX.Pet.walk2.png ^
+    /resource:"%~dp0..\assets\pet\run.png",CursorFX.Pet.run.png ^
+    /resource:"%~dp0..\assets\pet\happy.png",CursorFX.Pet.happy.png ^
+    /resource:"%~dp0..\assets\pet\eat.png",CursorFX.Pet.eat.png ^
+    /resource:"%~dp0..\assets\pet\roll.png",CursorFX.Pet.roll.png ^
+    /resource:"%~dp0..\assets\pet\stretch.png",CursorFX.Pet.stretch.png ^
+    /resource:"%~dp0..\assets\pet\bark.png",CursorFX.Pet.bark.png ^
+    /resource:"%~dp0..\assets\pet\curious.png",CursorFX.Pet.curious.png ^
+    /resource:"%~dp0..\assets\pet\sleep.png",CursorFX.Pet.sleep.png ^
+    /resource:"%~dp0..\assets\pet\yawn.png",CursorFX.Pet.yawn.png ^
     "%~dp0Sources\Models.cs" ^
     "%~dp0Sources\NativeMethods.cs" ^
     "%~dp0Sources\OverlayForm.cs" ^
+    "%~dp0Sources\PetAgent.cs" ^
+    "%~dp0Sources\PetForm.cs" ^
     "%~dp0Sources\TrayAppContext.cs" ^
     "%~dp0Sources\Program.cs"
 

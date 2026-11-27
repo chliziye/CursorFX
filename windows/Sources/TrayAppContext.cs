@@ -13,6 +13,7 @@ namespace CursorFX
         private const string AutoStartValueName = "CursorFX";
 
         private readonly OverlayForm _overlay;
+        private readonly PetForm _petForm;
         private readonly NotifyIcon _trayIcon;
         private readonly Timer _timer;
         private readonly Stopwatch _clock;
@@ -46,6 +47,11 @@ namespace CursorFX
             _overlay = new OverlayForm();
             _overlay.Show();
             _overlay.ClearSurface();
+
+            _petForm = new PetForm();
+            _petForm.ApplyVisibility();
+
+            SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
 
             _activeIcon = CreateSparkleIcon(true);
             _pausedIcon = CreateSparkleIcon(false);
@@ -82,6 +88,17 @@ namespace CursorFX
             _state.CurrentTime = now;
 
             FXSettings settings = FXSettings.Shared;
+            NativeMethods.POINT pt;
+            bool hasCursor = NativeMethods.GetCursorPos(out pt);
+            if (hasCursor)
+            {
+                _petForm.Tick(now, dt, pt.X, pt.Y);
+            }
+            else
+            {
+                _petForm.Tick(now, dt, _lastMouseX, _lastMouseY);
+            }
+
             if (!settings.Enabled)
             {
                 if (_hadActiveFX || _state.Trail.Count > 0 || _state.Particles.Count > 0 || _state.Ripples.Count > 0)
@@ -95,8 +112,7 @@ namespace CursorFX
                 return;
             }
 
-            NativeMethods.POINT pt;
-            if (!NativeMethods.GetCursorPos(out pt)) return;
+            if (!hasCursor) return;
 
             float dx = pt.X - _lastMouseX;
             float dy = pt.Y - _lastMouseY;
@@ -253,24 +269,29 @@ namespace CursorFX
 
             if (settings.ShowParticles)
             {
-                const int burstCount = 6;
-                for (int i = 0; i < burstCount; i++)
+                SpawnBurst(x, y, now, phase);
+            }
+        }
+
+        private void SpawnBurst(int x, int y, double now, double phase)
+        {
+            const int burstCount = 6;
+            for (int i = 0; i < burstCount; i++)
+            {
+                double baseAngle = ((double)i / burstCount) * Math.PI * 2.0 + (_rng.NextDouble() * 0.56 - 0.28);
+                double speed = 45.0 + _rng.NextDouble() * 50.0;
+                _state.Particles.Add(new SparkParticle
                 {
-                    double baseAngle = ((double)i / burstCount) * Math.PI * 2.0 + (_rng.NextDouble() * 0.56 - 0.28);
-                    double speed = 45.0 + _rng.NextDouble() * 50.0;
-                    _state.Particles.Add(new SparkParticle
-                    {
-                        X = x,
-                        Y = y,
-                        Vx = (float)(Math.Cos(baseAngle) * speed),
-                        Vy = (float)(Math.Sin(baseAngle) * speed),
-                        CreatedAt = now,
-                        Lifetime = 0.32 + _rng.NextDouble() * 0.20,
-                        Radius = (float)(1.6 + _rng.NextDouble() * 0.9),
-                        ColorPhase = phase + (double)i / burstCount,
-                        IsStar = (i % 2 == 0)
-                    });
-                }
+                    X = x,
+                    Y = y,
+                    Vx = (float)(Math.Cos(baseAngle) * speed),
+                    Vy = (float)(Math.Sin(baseAngle) * speed),
+                    CreatedAt = now,
+                    Lifetime = 0.32 + _rng.NextDouble() * 0.20,
+                    Radius = (float)(1.6 + _rng.NextDouble() * 0.9),
+                    ColorPhase = phase + (double)i / burstCount,
+                    IsStar = (i % 2 == 0)
+                });
             }
         }
 
@@ -311,8 +332,12 @@ namespace CursorFX
 
             menu.Items.Add(new ToolStripSeparator());
 
-            // Presets
+            // Presets submenu (compact)
             FXPreset? activePreset = settings.CurrentPreset;
+            string presetTitle = activePreset.HasValue
+                ? "快捷风格：" + FXThemeHelper.GetPresetName(activePreset.Value)
+                : "快捷风格：自定义";
+            ToolStripMenuItem presetMenu = new ToolStripMenuItem(presetTitle);
             foreach (FXPreset preset in Enum.GetValues(typeof(FXPreset)))
             {
                 FXPreset captured = preset;
@@ -325,10 +350,9 @@ namespace CursorFX
                     UpdateIcon();
                     RebuildMenu();
                 };
-                menu.Items.Add(item);
+                presetMenu.DropDownItems.Add(item);
             }
-
-            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(presetMenu);
 
             // Individual toggles
             ToolStripMenuItem trailItem = new ToolStripMenuItem("幻彩丝绸拖尾");
@@ -380,6 +404,99 @@ namespace CursorFX
                 scaleMenu.DropDownItems.Add(item);
             }
             menu.Items.Add(scaleMenu);
+
+            menu.Items.Add(new ToolStripSeparator());
+
+            // Desktop Pet section
+            ToolStripMenuItem petToggleItem = new ToolStripMenuItem("显示小黄鸭桌宠");
+            petToggleItem.Checked = settings.ShowPet;
+            petToggleItem.Click += delegate
+            {
+                settings.ShowPet = !settings.ShowPet;
+                settings.Save();
+                _petForm.ApplyVisibility();
+                RebuildMenu();
+            };
+            menu.Items.Add(petToggleItem);
+
+            ToolStripMenuItem petModeMenu = new ToolStripMenuItem("宠物模式：" + FXThemeHelper.GetPetModeName(settings.PetMode));
+            foreach (PetMode mode in Enum.GetValues(typeof(PetMode)))
+            {
+                PetMode captured = mode;
+                ToolStripMenuItem item = new ToolStripMenuItem(FXThemeHelper.GetPetModeName(captured));
+                item.Checked = (settings.PetMode == captured);
+                item.Click += delegate
+                {
+                    settings.ShowPet = true;
+                    settings.PetMode = captured;
+                    settings.Save();
+                    _petForm.ApplyVisibility();
+                    _petForm.ApplyModeChange();
+                    RebuildMenu();
+                };
+                petModeMenu.DropDownItems.Add(item);
+            }
+            menu.Items.Add(petModeMenu);
+
+            ToolStripMenuItem petSizeMenu = new ToolStripMenuItem("宠物大小：" + FXThemeHelper.GetPetSizeName(settings.PetSize));
+            foreach (PetSize sz in Enum.GetValues(typeof(PetSize)))
+            {
+                PetSize captured = sz;
+                ToolStripMenuItem item = new ToolStripMenuItem(FXThemeHelper.GetPetSizeName(captured));
+                item.Checked = (settings.PetSize == captured);
+                item.Click += delegate
+                {
+                    settings.PetSize = captured;
+                    settings.Save();
+                    _petForm.ApplySizeChange();
+                    RebuildMenu();
+                };
+                petSizeMenu.DropDownItems.Add(item);
+            }
+            menu.Items.Add(petSizeMenu);
+
+            ToolStripMenuItem chatFreqMenu = new ToolStripMenuItem("百炼偶尔说话：" + FXThemeHelper.GetPetChatFreqName(settings.PetChatFreq));
+            foreach (PetChatFrequency freq in Enum.GetValues(typeof(PetChatFrequency)))
+            {
+                PetChatFrequency captured = freq;
+                ToolStripMenuItem item = new ToolStripMenuItem(FXThemeHelper.GetPetChatFreqName(captured));
+                item.Checked = (settings.PetChatFreq == captured);
+                item.Click += delegate
+                {
+                    settings.PetChatFreq = captured;
+                    settings.Save();
+                    _petForm.ApplyChatFreqChange();
+                    RebuildMenu();
+                };
+                chatFreqMenu.DropDownItems.Add(item);
+            }
+            menu.Items.Add(chatFreqMenu);
+
+            ToolStripMenuItem speakNowItem = new ToolStripMenuItem("让小鸭现在说一句");
+            speakNowItem.Click += delegate
+            {
+                if (!settings.ShowPet)
+                {
+                    settings.ShowPet = true;
+                    settings.Save();
+                    _petForm.ApplyVisibility();
+                    RebuildMenu();
+                }
+                _petForm.SpeakNowFromMenu();
+            };
+            menu.Items.Add(speakNowItem);
+
+            ToolStripMenuItem configAgentItem = new ToolStripMenuItem("配置百炼 API…" + PetAgentClient.Shared.GetStatusBadgeText());
+            configAgentItem.Click += delegate
+            {
+                PetAgentClient.Shared.OpenConfigInEditor();
+            };
+            menu.Items.Add(configAgentItem);
+
+            menu.Opening += delegate
+            {
+                configAgentItem.Text = "配置百炼 API…" + PetAgentClient.Shared.GetStatusBadgeText();
+            };
 
             menu.Items.Add(new ToolStripSeparator());
 
@@ -510,9 +627,17 @@ namespace CursorFX
             }
         }
 
+        private void OnDisplaySettingsChanged(object sender, EventArgs e)
+        {
+            _petForm.HandleDisplaySettingsChanged();
+        }
+
         private void ExitApp()
         {
+            SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             _timer.Stop();
+            _petForm.Close();
+            _petForm.Dispose();
             _overlay.ClearSurface();
             _overlay.Close();
             _trayIcon.Visible = false;

@@ -11,5 +11,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Sources\*.cs" />
+    <EmbeddedResource Include="..\assets\pet\*.png" LogicalName="CursorFX.Pet.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

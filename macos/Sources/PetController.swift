@@ -20,17 +20,17 @@ enum PetBehavior {
 
     var chineseDescription: String {
         switch self {
-        case .idle:    return "站在屏幕底边斜眼发呆"
-        case .walk:    return "摇摇摆摆地散步"
+        case .idle:    return "站在屏幕底边毛茸茸地发呆"
+        case .walk:    return "摇摇摆摆地迈小碎步散步"
         case .run:     return "扑腾小翅膀撒欢飞奔"
         case .happy:   return "开心地原地蹦跶"
-        case .eat:     return "抱着红西瓜咔嚓大口啃"
-        case .roll:    return "四脚朝天躺平打滚"
+        case .eat:     return "低头在小饭盆里吧唧吧唧干饭"
+        case .roll:    return "翻起毛茸茸小肚皮四脚朝天打滚"
         case .stretch: return "踮脚举起小翅膀伸大懒腰"
-        case .bark:    return "举起小翅膀嘎嘎打招呼"
-        case .curious: return "歪着戴贝雷帽的脑袋斜眼偷瞄"
-        case .yawn:    return "犯困张大嘴打哈欠"
-        case .sleep:   return "趴着蜷成黄团子打盹"
+        case .bark:    return "举起小翅膀叽叽嘎嘎打招呼"
+        case .curious: return "歪着毛茸茸小脑袋圆眼偷瞄"
+        case .yawn:    return "犯困张大小粉嘴打哈欠"
+        case .sleep:   return "蜷成一团蒲公英黄毛球打盹"
         case .drag:    return "正被主人拎在半空扑腾小翅膀"
         case .fall:    return "正从半空轻盈落回地面"
         }
@@ -576,6 +576,12 @@ final class PetController: NSObject {
         return NSScreen.main ?? NSScreen.screens.first!
     }
 
+    private func activeHorizontalBounds(in vf: NSRect, margin: CGFloat) -> (minX: CGFloat, maxX: CGFloat) {
+        let minX = vf.minX + margin
+        let maxX = max(minX, vf.midX - margin)
+        return (minX, maxX)
+    }
+
     func resetToDefaultFloorPosition() {
         let settings = FXSettings.shared
         let side = settings.petSize.spriteSide
@@ -583,13 +589,14 @@ final class PetController: NSObject {
             let saved = NSPoint(x: CGFloat(settings.savedPetX), y: CGFloat(settings.savedPetY))
             let screen = currentScreen(near: saved)
             let vf = screen.visibleFrame
-            let margin = side * 0.45
-            posX = min(max(saved.x, vf.minX + margin), vf.maxX - margin)
+            let bounds = activeHorizontalBounds(in: vf, margin: side * 0.45)
+            posX = min(max(saved.x, bounds.minX), bounds.maxX)
             posY = min(max(saved.y, vf.minY), vf.maxY - side)
         } else {
             let screen = NSScreen.main ?? NSScreen.screens.first!
             let vf = screen.visibleFrame
-            posX = vf.maxX - max(130.0, side * 1.7)
+            let bounds = activeHorizontalBounds(in: vf, margin: side * 0.55)
+            posX = min(max(vf.minX + max(130.0, side * 1.7), bounds.minX), bounds.maxX)
             posY = vf.minY
         }
         targetX = posX
@@ -603,8 +610,8 @@ final class PetController: NSObject {
     func handleScreensChanged() {
         let screen = currentScreen()
         let vf = screen.visibleFrame
-        let margin = FXSettings.shared.petSize.spriteSide * 0.55
-        posX = min(max(posX, vf.minX + margin), vf.maxX - margin)
+        let bounds = activeHorizontalBounds(in: vf, margin: FXSettings.shared.petSize.spriteSide * 0.55)
+        posX = min(max(posX, bounds.minX), bounds.maxX)
         if FXSettings.shared.petMode != .stay {
             posY = vf.minY
         } else {
@@ -677,8 +684,8 @@ final class PetController: NSObject {
         lastActivityTime = now
         let screen = currentScreen()
         let vf = screen.visibleFrame
-        let margin = FXSettings.shared.petSize.spriteSide * 0.45
-        posX = min(max(posX, vf.minX + margin), vf.maxX - margin)
+        let bounds = activeHorizontalBounds(in: vf, margin: FXSettings.shared.petSize.spriteSide * 0.45)
+        posX = min(max(posX, bounds.minX), bounds.maxX)
 
         if FXSettings.shared.petMode == .stay {
             posY = min(max(posY, vf.minY), vf.maxY - FXSettings.shared.petSize.spriteSide)
@@ -840,13 +847,13 @@ final class PetController: NSObject {
     }
 
     private func startZoomies(now: CFTimeInterval, vf: NSRect, margin: CGFloat) {
-        let minX = vf.minX + margin
-        let maxX = vf.maxX - margin
-        let span = max(40.0, (maxX - minX) * 0.38)
-        if posX > vf.midX {
-            targetX = min(max(minX + CGFloat.random(in: 20...span), minX), maxX)
+        let bounds = activeHorizontalBounds(in: vf, margin: margin)
+        let midX = (bounds.minX + bounds.maxX) * 0.5
+        let span = max(30.0, (bounds.maxX - bounds.minX) * 0.36)
+        if posX > midX {
+            targetX = min(max(bounds.minX + CGFloat.random(in: 12...span), bounds.minX), bounds.maxX)
         } else {
-            targetX = min(max(maxX - CGFloat.random(in: 20...span), minX), maxX)
+            targetX = min(max(bounds.maxX - CGFloat.random(in: 12...span), bounds.minX), bounds.maxX)
         }
         behavior = .run
         stateStartTime = now
@@ -988,7 +995,8 @@ final class PetController: NSObject {
             if settings.petMode == .follow {
                 let mouseScreen = currentScreen(near: mousePos)
                 let targetScreenVf = mouseScreen.visibleFrame
-                let clampedMouseX = min(max(mousePos.x, targetScreenVf.minX + margin), targetScreenVf.maxX - margin)
+                let bounds = activeHorizontalBounds(in: targetScreenVf, margin: margin)
+                let clampedMouseX = min(max(mousePos.x, bounds.minX), bounds.maxX)
                 let delta = abs(clampedMouseX - posX)
                 if delta > 210.0 {
                     targetX = clampedMouseX
@@ -1033,7 +1041,8 @@ final class PetController: NSObject {
             if settings.petMode == .follow {
                 let mouseScreen = currentScreen(near: mousePos)
                 let mvf = mouseScreen.visibleFrame
-                let desiredX = min(max(mousePos.x, mvf.minX + margin), mvf.maxX - margin)
+                let bounds = activeHorizontalBounds(in: mvf, margin: margin)
+                let desiredX = min(max(mousePos.x, bounds.minX), bounds.maxX)
                 let dist = desiredX - posX
                 let absDist = abs(dist)
                 if absDist <= 62.0 {
@@ -1281,14 +1290,13 @@ final class PetController: NSObject {
 
         let r = Double.random(in: 0...1)
         if r < 0.34 {
-            let minX = vf.minX + margin
-            let maxX = vf.maxX - margin
-            let span = max(40.0, maxX - minX)
-            var candidate = posX + CGFloat.random(in: -280...280)
-            if candidate < minX || candidate > maxX {
-                candidate = minX + CGFloat.random(in: 0...span)
+            let bounds = activeHorizontalBounds(in: vf, margin: margin)
+            let span = max(30.0, bounds.maxX - bounds.minX)
+            var candidate = posX + CGFloat.random(in: -220...220)
+            if candidate < bounds.minX || candidate > bounds.maxX {
+                candidate = bounds.minX + CGFloat.random(in: 0...span)
             }
-            targetX = min(max(candidate, minX), maxX)
+            targetX = min(max(candidate, bounds.minX), bounds.maxX)
             if abs(targetX - posX) > 28.0 {
                 behavior = .walk
                 stateStartTime = now

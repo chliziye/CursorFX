@@ -14,7 +14,7 @@ struct PetAgentConfig: Codable {
         base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1",
         api_key: "",
         model: "qwen-turbo",
-        persona: "你是一只戴着天蓝色小贝雷帽、爱吃西瓜、自带一点呆萌斜眼与冷幽默的桌面小黄鸭。说话简短风趣（10～22个字），像贴心又爱小吐槽的桌面小伙伴，可自然带一个「嘎」或语气词，但不要每句重复。"
+        persona: "你是一只毛茸茸、有着粉嫩小嘴、头顶带一撮小黑斑的真实感奶萌小黄鸭宝宝桌宠。性格天真软萌又有点爱吃爱撒娇，说话简短有趣（10～22个字），像贴心的小鸭宝，可自然带一个「嘎」或「叽」等小鸭语气词，但不要每句重复。"
     )
 }
 
@@ -245,20 +245,20 @@ final class PetAgentClient {
         var pool: [String] = []
         let appLower = frontApp.lowercased()
 
-        if duckState.contains("西瓜") {
-            pool += ["这瓜保甜，分你一口继续忙嘎～", "咔嚓一口大西瓜，烦恼退散！"]
-        } else if duckState.contains("躺平") || duckState.contains("打滚") {
-            pool += ["先躺平三秒，再假装很努力嘎。", "今天也在认真摆烂中～"]
+        if duckState.contains("干饭") || duckState.contains("吃") {
+            pool += ["小饭盆真香！你也记得按时吃饭嘎～", "吧唧吧唧干饭中，能量满满叽！"]
+        } else if duckState.contains("打滚") || duckState.contains("肚皮") {
+            pool += ["翻个毛茸茸肚皮，今天也要开心嘎～", "滚一圈歇会儿，摸摸我头顶小黑点吗？"]
         } else if duckState.contains("哈欠") || duckState.contains("睡") {
-            pool += ["困得我的贝雷帽都要歪啦…", "呼——再眯一小会儿嘎。"]
+            pool += ["困得毛毛都要炸成蒲公英啦…", "呼——蜷成小黄毛团眯一会儿嘎。"]
         }
 
         if period == "深夜" || period == "凌晨" {
-            pool += ["这么晚还不睡，小心明天变熊猫嘎。", "夜深了，记得早点歇歇眼睛呀。"]
+            pool += ["这么晚还不睡，小鸭宝陪你打哈欠嘎。", "夜深了，记得早点歇歇眼睛呀。"]
         } else if period == "午饭时间" {
-            pool += ["到饭点了嘎！今天吃点啥好吃的？", "干饭不积极，脑子会罢工的哦～"]
+            pool += ["到饭点了嘎！今天吃点啥好吃的？", "干饭不积极，小鸭宝会饿扁的哦～"]
         } else if period == "下午" {
-            pool += ["下午茶时间到，喝口水提提神嘎。", "斜眼盯——是不是有点犯困啦？"]
+            pool += ["下午茶时间到，喝口水提提神嘎。", "小豆眼盯——是不是有点犯困啦？"]
         }
 
         if activeMinutes >= 40 {
@@ -266,16 +266,16 @@ final class PetAgentClient {
         }
 
         if appLower.contains("code") || appLower.contains("xcode") || appLower.contains("terminal") || appLower.contains("iterm") || appLower.contains("cursor") || appLower.contains("antigravity") {
-            pool += ["斜眼盯——这行 bug 看着挺顽固嘎。", "代码写累了就看看我戴帽子的帅脸。"]
+            pool += ["歪头盯——这行 bug 看着挺顽固嘎。", "代码写累了就看看我毛茸茸的小粉嘴。"]
         } else if appLower.contains("chrome") || appLower.contains("safari") || appLower.contains("edge") {
             pool += ["偷偷歪头：是在查资料还是在摸鱼？", "逛网页也记得歇歇手腕嘎～"]
         }
 
         pool += [
-            "今天的小贝雷帽戴得够精神吧嘎？",
-            "歪头暗中观察，你今天表现不错哦。",
-            "没事，就是想悄悄冒个泡打个招呼嘎～",
-            "西瓜吃一半，剩下的留给认真工作的你。"
+            "今天我头顶的小黑点也很精神吧嘎？",
+            "小豆眼暗中观察，你今天表现超棒哦。",
+            "没事，就是想扑棱着小翅膀打个招呼～",
+            "毛茸茸小鸭宝在这里默默陪你加油嘎！"
         ]
 
         let fresh = pool.filter { !recentLines.contains($0) }

@@ -14,7 +14,7 @@ namespace CursorFX
         public string BaseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1";
         public string ApiKey = "";
         public string Model = "qwen-turbo";
-        public string Persona = "你是一只戴着天蓝色小贝雷帽、爱吃西瓜、自带一点呆萌斜眼与冷幽默的桌面小黄鸭。说话简短风趣（10～22个字），像贴心又爱小吐槽的桌面小伙伴，可自然带一个「嘎」或语气词，但不要每句重复。";
+        public string Persona = "你是一只毛茸茸、有着粉嫩小嘴、头顶带一撮小黑斑的真实感奶萌小黄鸭宝宝桌宠。性格天真软萌又有点爱吃爱撒娇，说话简短有趣（10～22个字），像贴心的小鸭宝，可自然带一个「嘎」或「叽」等小鸭语气词，但不要每句重复。";
     }
 
     /// <summary>
@@ -353,36 +353,36 @@ namespace CursorFX
             List<string> pool = new List<string>();
             string appLower = (frontApp ?? "").ToLowerInvariant();
 
-            if (duckState.Contains("西瓜"))
+            if (duckState.Contains("干饭") || duckState.Contains("吃"))
             {
-                pool.Add("这瓜保甜，分你一口继续忙嘎～");
-                pool.Add("咔嚓一口大西瓜，烦恼退散！");
+                pool.Add("小饭盆真香！你也记得按时吃饭嘎～");
+                pool.Add("吧唧吧唧干饭中，能量满满叽！");
             }
-            else if (duckState.Contains("躺平") || duckState.Contains("打滚"))
+            else if (duckState.Contains("打滚") || duckState.Contains("肚皮"))
             {
-                pool.Add("先躺平三秒，再假装很努力嘎。");
-                pool.Add("今天也在认真摆烂中～");
+                pool.Add("翻个毛茸茸肚皮，今天也要开心嘎～");
+                pool.Add("滚一圈歇会儿，摸摸我头顶小黑点吗？");
             }
             else if (duckState.Contains("哈欠") || duckState.Contains("睡"))
             {
-                pool.Add("困得我的贝雷帽都要歪啦…");
-                pool.Add("呼——再眯一小会儿嘎。");
+                pool.Add("困得毛毛都要炸成蒲公英啦…");
+                pool.Add("呼——蜷成小黄毛团眯一会儿嘎。");
             }
 
             if (period == "深夜" || period == "凌晨")
             {
-                pool.Add("这么晚还不睡，小心明天变熊猫嘎。");
+                pool.Add("这么晚还不睡，小鸭宝陪你打哈欠嘎。");
                 pool.Add("夜深了，记得早点歇歇眼睛呀。");
             }
             else if (period == "午饭时间")
             {
                 pool.Add("到饭点了嘎！今天吃点啥好吃的？");
-                pool.Add("干饭不积极，脑子会罢工的哦～");
+                pool.Add("干饭不积极，小鸭宝会饿扁的哦～");
             }
             else if (period == "下午")
             {
                 pool.Add("下午茶时间到，喝口水提提神嘎。");
-                pool.Add("斜眼盯——是不是有点犯困啦？");
+                pool.Add("小豆眼盯——是不是有点犯困啦？");
             }
 
             if (activeMinutes >= 40)
@@ -393,8 +393,8 @@ namespace CursorFX
 
             if (appLower.Contains("code") || appLower.Contains("devenv") || appLower.Contains("terminal") || appLower.Contains("powershell") || appLower.Contains("cmd") || appLower.Contains("cursor") || appLower.Contains("antigravity"))
             {
-                pool.Add("斜眼盯——这行 bug 看着挺顽固嘎。");
-                pool.Add("代码写累了就看看我戴帽子的帅脸。");
+                pool.Add("歪头盯——这行 bug 看着挺顽固嘎。");
+                pool.Add("代码写累了就看看我毛茸茸的小粉嘴。");
             }
             else if (appLower.Contains("chrome") || appLower.Contains("msedge") || appLower.Contains("firefox"))
             {
@@ -402,10 +402,10 @@ namespace CursorFX
                 pool.Add("逛网页也记得歇歇手腕嘎～");
             }
 
-            pool.Add("今天的小贝雷帽戴得够精神吧嘎？");
-            pool.Add("歪头暗中观察，你今天表现不错哦。");
-            pool.Add("没事，就是想悄悄冒个泡打个招呼嘎～");
-            pool.Add("西瓜吃一半，剩下的留给认真工作的你。");
+            pool.Add("今天我头顶的小黑点也很精神吧嘎？");
+            pool.Add("小豆眼暗中观察，你今天表现超棒哦。");
+            pool.Add("没事，就是想扑棱着小翅膀打个招呼～");
+            pool.Add("毛茸茸小鸭宝在这里默默陪你加油嘎！");
 
             lock (_lock)
             {

@@ -243,8 +243,9 @@ namespace CursorFX
             _lastActivityTime = _now;
             Rectangle wa = CurrentScreen().WorkingArea;
             float side = FXThemeHelper.GetPetSpriteSide(FXSettings.Shared.PetSize);
-            float margin = side * 0.45f;
-            _posX = Clamp(_posX, wa.Left + margin, wa.Right - margin);
+            float minX, maxX;
+            GetActiveHorizontalBounds(wa, side * 0.45f, out minX, out maxX);
+            _posX = Clamp(_posX, minX, maxX);
 
             if (FXSettings.Shared.PetMode == PetMode.Stay)
             {
@@ -342,6 +343,12 @@ namespace CursorFX
             return Screen.FromPoint(new Point(px, py));
         }
 
+        private static void GetActiveHorizontalBounds(Rectangle wa, float margin, out float minX, out float maxX)
+        {
+            minX = wa.Left + margin;
+            maxX = Math.Max(minX, wa.Left + wa.Width * 0.5f - margin);
+        }
+
         public void ResetToDefaultFloorPosition()
         {
             FXSettings settings = FXSettings.Shared;
@@ -350,14 +357,17 @@ namespace CursorFX
             {
                 Screen scr = CurrentScreen((int)Math.Round(settings.SavedPetX), (int)Math.Round(settings.SavedPetY));
                 Rectangle wa = scr.WorkingArea;
-                float margin = side * 0.45f;
-                _posX = Clamp(settings.SavedPetX, wa.Left + margin, wa.Right - margin);
+                float minX, maxX;
+                GetActiveHorizontalBounds(wa, side * 0.45f, out minX, out maxX);
+                _posX = Clamp(settings.SavedPetX, minX, maxX);
                 _posY = Clamp(settings.SavedPetY, wa.Top + side, wa.Bottom);
             }
             else
             {
                 Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-                _posX = wa.Right - Math.Max(130f, side * 1.7f);
+                float minX, maxX;
+                GetActiveHorizontalBounds(wa, side * 0.55f, out minX, out maxX);
+                _posX = Clamp(wa.Left + Math.Max(130f, side * 1.7f), minX, maxX);
                 _posY = wa.Bottom;
             }
             _targetX = _posX;
@@ -371,8 +381,9 @@ namespace CursorFX
         {
             Rectangle wa = CurrentScreen().WorkingArea;
             float side = FXThemeHelper.GetPetSpriteSide(FXSettings.Shared.PetSize);
-            float margin = side * 0.55f;
-            _posX = Clamp(_posX, wa.Left + margin, wa.Right - margin);
+            float minX, maxX;
+            GetActiveHorizontalBounds(wa, side * 0.55f, out minX, out maxX);
+            _posX = Clamp(_posX, minX, maxX);
             if (FXSettings.Shared.PetMode != PetMode.Stay)
             {
                 _posY = wa.Bottom;
@@ -502,17 +513,17 @@ namespace CursorFX
         {
             switch (b)
             {
-                case PetBehavior.Idle:    return "站在屏幕底边斜眼发呆";
-                case PetBehavior.Walk:    return "摇摇摆摆地散步";
+                case PetBehavior.Idle:    return "站在屏幕底边毛茸茸地发呆";
+                case PetBehavior.Walk:    return "摇摇摆摆地迈小碎步散步";
                 case PetBehavior.Run:     return "扑腾小翅膀撒欢飞奔";
                 case PetBehavior.Happy:   return "开心地原地蹦跶";
-                case PetBehavior.Eat:     return "抱着红西瓜咔嚓大口啃";
-                case PetBehavior.Roll:    return "四脚朝天躺平打滚";
+                case PetBehavior.Eat:     return "低头在小饭盆里吧唧吧唧干饭";
+                case PetBehavior.Roll:    return "翻起毛茸茸小肚皮四脚朝天打滚";
                 case PetBehavior.Stretch: return "踮脚举起小翅膀伸大懒腰";
-                case PetBehavior.Bark:    return "举起小翅膀嘎嘎打招呼";
-                case PetBehavior.Curious: return "歪着戴贝雷帽的脑袋斜眼偷瞄";
-                case PetBehavior.Yawn:    return "犯困张大嘴打哈欠";
-                case PetBehavior.Sleep:   return "趴着蜷成黄团子打盹";
+                case PetBehavior.Bark:    return "举起小翅膀叽叽嘎嘎打招呼";
+                case PetBehavior.Curious: return "歪着毛茸茸小脑袋圆眼偷瞄";
+                case PetBehavior.Yawn:    return "犯困张大小粉嘴打哈欠";
+                case PetBehavior.Sleep:   return "蜷成一团蒲公英黄毛球打盹";
                 case PetBehavior.Drag:    return "正被主人拎在半空扑腾小翅膀";
                 case PetBehavior.Fall:    return "正从半空轻盈落回地面";
                 default:                  return "正在发呆";
@@ -602,17 +613,17 @@ namespace CursorFX
 
         private void StartZoomies(double now, Rectangle wa, float margin)
         {
-            float minX = wa.Left + margin;
-            float maxX = wa.Right - margin;
+            float minX, maxX;
+            GetActiveHorizontalBounds(wa, margin, out minX, out maxX);
             float midX = (minX + maxX) * 0.5f;
-            float span = Math.Max(40f, (maxX - minX) * 0.38f);
+            float span = Math.Max(30f, (maxX - minX) * 0.36f);
             if (_posX > midX)
             {
-                _targetX = Clamp(minX + 20f + (float)(_rng.NextDouble() * span), minX, maxX);
+                _targetX = Clamp(minX + 12f + (float)(_rng.NextDouble() * span), minX, maxX);
             }
             else
             {
-                _targetX = Clamp(maxX - 20f - (float)(_rng.NextDouble() * span), minX, maxX);
+                _targetX = Clamp(maxX - 12f - (float)(_rng.NextDouble() * span), minX, maxX);
             }
             _behavior = PetBehavior.Run;
             _stateStartTime = now;
@@ -790,7 +801,9 @@ namespace CursorFX
                     if (settings.PetMode == PetMode.Follow)
                     {
                         Rectangle mwa = CurrentScreen(mouseX, mouseY).WorkingArea;
-                        float clampedMouseX = Clamp(mouseX, mwa.Left + margin, mwa.Right - margin);
+                        float minX, maxX;
+                        GetActiveHorizontalBounds(mwa, margin, out minX, out maxX);
+                        float clampedMouseX = Clamp(mouseX, minX, maxX);
                         float delta = Math.Abs(clampedMouseX - _posX);
                         if (delta > 210f)
                         {
@@ -851,7 +864,9 @@ namespace CursorFX
                     if (settings.PetMode == PetMode.Follow)
                     {
                         Rectangle mwa = CurrentScreen(mouseX, mouseY).WorkingArea;
-                        float desiredX = Clamp(mouseX, mwa.Left + margin, mwa.Right - margin);
+                        float minX, maxX;
+                        GetActiveHorizontalBounds(mwa, margin, out minX, out maxX);
+                        float desiredX = Clamp(mouseX, minX, maxX);
                         float dist = desiredX - _posX;
                         float absDist = Math.Abs(dist);
                         if (absDist <= 62f)
@@ -988,10 +1003,10 @@ namespace CursorFX
             double roll = _rng.NextDouble();
             if (roll < 0.34)
             {
-                float minX = wa.Left + margin;
-                float maxX = wa.Right - margin;
-                float span = Math.Max(40f, maxX - minX);
-                float candidate = _posX + (float)(_rng.NextDouble() * 560.0 - 280.0);
+                float minX, maxX;
+                GetActiveHorizontalBounds(wa, margin, out minX, out maxX);
+                float span = Math.Max(30f, maxX - minX);
+                float candidate = _posX + (float)(_rng.NextDouble() * 440.0 - 220.0);
                 if (candidate < minX || candidate > maxX)
                 {
                     candidate = minX + (float)(_rng.NextDouble() * span);

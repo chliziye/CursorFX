@@ -578,7 +578,7 @@ final class PetController: NSObject {
 
     private func activeHorizontalBounds(in vf: NSRect, margin: CGFloat) -> (minX: CGFloat, maxX: CGFloat) {
         let minX = vf.minX + margin
-        let maxX = max(minX, vf.midX - margin)
+        let maxX = max(minX, vf.minX + vf.width * 0.25 - margin)
         return (minX, maxX)
     }
 
@@ -596,7 +596,7 @@ final class PetController: NSObject {
             let screen = NSScreen.main ?? NSScreen.screens.first!
             let vf = screen.visibleFrame
             let bounds = activeHorizontalBounds(in: vf, margin: side * 0.55)
-            posX = min(max(vf.minX + max(130.0, side * 1.7), bounds.minX), bounds.maxX)
+            posX = (bounds.minX + bounds.maxX) * 0.5
             posY = vf.minY
         }
         targetX = posX
@@ -1291,8 +1291,8 @@ final class PetController: NSObject {
         let r = Double.random(in: 0...1)
         if r < 0.34 {
             let bounds = activeHorizontalBounds(in: vf, margin: margin)
-            let span = max(30.0, bounds.maxX - bounds.minX)
-            var candidate = posX + CGFloat.random(in: -220...220)
+            let span = max(24.0, bounds.maxX - bounds.minX)
+            var candidate = posX + CGFloat.random(in: -140...140)
             if candidate < bounds.minX || candidate > bounds.maxX {
                 candidate = bounds.minX + CGFloat.random(in: 0...span)
             }

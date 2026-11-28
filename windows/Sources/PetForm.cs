@@ -346,7 +346,7 @@ namespace CursorFX
         private static void GetActiveHorizontalBounds(Rectangle wa, float margin, out float minX, out float maxX)
         {
             minX = wa.Left + margin;
-            maxX = Math.Max(minX, wa.Left + wa.Width * 0.5f - margin);
+            maxX = Math.Max(minX, wa.Left + wa.Width * 0.25f - margin);
         }
 
         public void ResetToDefaultFloorPosition()
@@ -367,7 +367,7 @@ namespace CursorFX
                 Rectangle wa = Screen.PrimaryScreen.WorkingArea;
                 float minX, maxX;
                 GetActiveHorizontalBounds(wa, side * 0.55f, out minX, out maxX);
-                _posX = Clamp(wa.Left + Math.Max(130f, side * 1.7f), minX, maxX);
+                _posX = (minX + maxX) * 0.5f;
                 _posY = wa.Bottom;
             }
             _targetX = _posX;
@@ -1005,8 +1005,8 @@ namespace CursorFX
             {
                 float minX, maxX;
                 GetActiveHorizontalBounds(wa, margin, out minX, out maxX);
-                float span = Math.Max(30f, maxX - minX);
-                float candidate = _posX + (float)(_rng.NextDouble() * 440.0 - 220.0);
+                float span = Math.Max(24f, maxX - minX);
+                float candidate = _posX + (float)(_rng.NextDouble() * 280.0 - 140.0);
                 if (candidate < minX || candidate > maxX)
                 {
                     candidate = minX + (float)(_rng.NextDouble() * span);

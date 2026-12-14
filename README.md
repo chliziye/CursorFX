@@ -3,6 +3,30 @@
 跨平台轻量级原生桌面鼠标特效工具，同时提供 **macOS 原生版（Swift）** 与 **Windows 原生版（C# Win32）**。  
 通过全透明、完全鼠标穿透的悬浮层呈现优雅克制的动效，**不修改系统文件、无常驻光圈遮挡、静止零重绘、随时可暂停或退出**。
 
+![CursorFX 桌面实景总览：在工作窗口上方叠加幻彩丝绸拖尾、微光星尘与左 / 右键双色玻璃涟漪，右上角常驻菜单栏图标](assets/showcase/hero-overview.png)
+
+---
+
+## 效果预览
+
+### 实时鼠标动效
+
+移动时生成指数收尖的三层流光丝带与四角星芒，左 / 右键点击分别泛起不同配色的双层玻璃涟漪，停下后自动平滑消散并进入零重绘状态。
+
+![CursorFX 实时鼠标动效演示动图：展示流动棱镜丝绸拖尾、星尘粒子、左键与右键不同配色的玻璃点击涟漪以及鼠标静止后的平滑消散](assets/showcase/cursor-effects-demo.gif)
+
+### 6 组内置配色主题
+
+内置多色实时流动渐变与静态质感色板，各主题均已单独调校右键点击对比色，macOS 与 Windows 双端保持一致。
+
+![CursorFX 6 组内置配色主题实景对比：幻彩极光、赛博星云、落日流金、极光冰蓝、曜石暮紫、樱落微粉](assets/showcase/themes-gallery.png)
+
+### 菜单栏轻量化控制与快捷风格
+
+以菜单栏 / 系统托盘常驻，不占用 Dock 与任务栏；支持 `⌘P` 一键暂停、独立组合拖尾 / 星尘 / 涟漪开关、切换 3 种快捷风格与 3 档特效尺寸。
+
+![CursorFX macOS 菜单栏下拉菜单、3 种快捷风格对比与 3 档特效尺寸对比](assets/showcase/menubar-controls.png)
+
 ---
 
 ## 功能一览（macOS & Windows 双端一致）
@@ -30,10 +54,15 @@ CursorFX/
 ├── README.md                    # 项目总览与使用说明文档
 ├── .gitignore                   # 忽略本地编译产物与系统文件
 ├── assets/
-│   └── pet/                     # 双端共享的 12 姿态绒毛小黄鸭高清透明 PNG 精灵图
-│       ├── idle.png / walk1.png / walk2.png / run.png
-│       ├── happy.png / eat.png / roll.png / stretch.png
-│       └── bark.png / curious.png / yawn.png / sleep.png
+│   ├── pet/                     # 双端共享的 12 姿态绒毛小黄鸭高清透明 PNG 精灵图
+│   │   ├── idle.png / walk1.png / walk2.png / run.png
+│   │   ├── happy.png / eat.png / roll.png / stretch.png
+│   │   └── bark.png / curious.png / yawn.png / sleep.png
+│   └── showcase/                # README 展示图与动效演示 GIF
+│       ├── hero-overview.png
+│       ├── cursor-effects-demo.gif
+│       ├── themes-gallery.png
+│       └── menubar-controls.png
 ├── macos/                       # macOS 原生版（Swift / AppKit / QuartzCore）
 │   ├── Sources/
 │   │   ├── main.swift           # 应用入口（.accessory 菜单栏模式，不占 Dock）
